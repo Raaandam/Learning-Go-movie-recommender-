@@ -17,12 +17,13 @@ type Ranking struct {
 // `bson:"..."` tags tell the MongoDB driver exactly what to name the columns
 // `json:"..."` tags tell your web server how to format the data when sending it to a frontend.
 type Movie struct {
-	ID          bson.ObjectID `bson:"_id" json:"_id"` //below escape
+	//omitempty adds a unique identifier to it, also no _ before id in jSON IN as react(frontend) don't really expect it
+	ID          bson.ObjectID `bson:"_id,omitempty" json:"id,omitempty"` //below escape
 	ImdbID      string        `bson:"imdb_id" json:"imdb_id" validate:"required"`
 	Title       string        `bson:"title" json:"title" validate:"required,min=2,max=500"`   //atleast 2 char and at max 500 characters
 	PosterPath  string        `bson:"poster_path" json:"poster_path" validate:"required,url"` //should be valid url for path here
 	YoutubeID   string        `bson:"youtube_id" json:"youtube_id" validate:"required"`
 	Genre       []Genre       `bson:"genre" json:"genre" validate:"required,dive"` // dive ensures nested validation, [] creates a dynamically sized array
-	AdminReview string        `bson:"admin_Review" json:"admin_review" validate:"required"`
+	AdminReview string        `bson:"admin_Review" json:"admin_review"`
 	Ranking     Ranking       `bson:"ranking" json:"ranking" validate:"required"`
 }

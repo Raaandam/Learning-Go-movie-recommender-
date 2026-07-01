@@ -11,9 +11,13 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo"
 
 	"github.com/gin-gonic/gin"
+	"github.com/go-playground/validator/v10"
 )
 
 var movieCollection *mongo.Collection = database.OpenCollection("movie")
+
+// create a validator object
+var validate = validator.New()
 
 func GetMovies() gin.HandlerFunc {
 	//gin.context is central request/response object(wraps everything about the current HTTP transaction)
@@ -89,6 +93,18 @@ func AddMovie() gin.HandlerFunc {
 		}
 
 		//install a go package called go playground(validation package, remember movie models validation required)
+		if err := validate.Struct(movie); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Validation Failed", "details": err.Error()})
+			return
+		}
 
+		result, err := movieCollection.InsertOne(ctx, movie)
+
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to add movie"})
+			return
+		}
+
+		c.JSON(http.StatusCreated, result)
 	}
 }
