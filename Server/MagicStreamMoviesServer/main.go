@@ -21,6 +21,8 @@ func main() {
 	//: can be used for url
 	router.GET("/movie/:imdb_id", controller.GetMovie())
 	router.POST("/addmovie", controller.AddMovie())
+	router.POST("/register", controller.RegisterUser())
+
 	//postman is required for this to work
 
 	if err := router.Run(":8080"); err != nil {
