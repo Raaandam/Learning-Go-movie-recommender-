@@ -21,3 +21,19 @@ type User struct {
 	//Genre can be automatically included as they belong to the same package
 	FovuriteGenres []Genre `bson:"favourite_genres" json:"favourite_genres" validate:"required,dive"`
 }
+
+// bson not needed as it doesn't relate directly to a mongodb database
+type UserLogin struct {
+	Email    string `json:"email"  validate:"required,email"`
+	Password string `json:"password"  validate:"required,min=6"`
+}
+
+// this model is a DTO-data transfer object, sned data b/w layers such as frontend and backend
+type UserResponse struct {
+	UserId          string  `json:"user_id"`
+	FirstName       string  `json:"first_name"`
+	LastName        string  `json:"last_name"`
+	Email           string  `json:"email"`
+	Role            string  `json:"role"`
+	FavouriteGenres []Genre `json:"favourite_genres"`
+}
