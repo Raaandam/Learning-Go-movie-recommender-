@@ -7,6 +7,7 @@ import (
 
 	"github.com/Raaandam/Application-Tracker/Server/ApplicationTrackerServer/database"
 	"github.com/Raaandam/Application-Tracker/Server/ApplicationTrackerServer/models"
+	"github.com/Raaandam/Application-Tracker/Server/ApplicationTrackerServer/utils"
 	"github.com/gin-gonic/gin"
 	"github.com/go-playground/validator/v10"
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -97,6 +98,36 @@ func LoginUser() gin.HandlerFunc {
 
 		//bcrypt for decrypt the hashed passwrod
 		err = bcrypt.CompareHashAndPassword([]byte(foundUser.Password), []byte(userLogin.Password))
+		if err != nil {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid email or password"})
+			return
+		}
 
+		//ACCESS token is like a key
+		token, refreshToken, err := utils.GenerateAllTokens(foundUser.Email, foundUser.FirstName, foundUser.LastName, foundUser.Role, foundUser.UserID)
+
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to generate tokens"})
+			return
+		}
+
+		err = utils.UpdateAllTokens(foundUser.UserID, token, refreshToken)
+
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update tokens"})
+			return
+		}
+
+		//UserResponse is a DTO idk maybe more secure way to pass the tokens b/w the client and the server
+		c.JSON(http.StatusOK, models.UserResponse{
+			UserID:          foundUser.UserID,
+			FirstName:       foundUser.FirstName,
+			LastName:        foundUser.LastName,
+			Email:           foundUser.Email,
+			Role:            foundUser.Role,
+			Token:           token,
+			RefreshToken:    refreshToken,
+			FavouriteGenres: foundUser.FovuriteGenres,
+		})
 	}
 }

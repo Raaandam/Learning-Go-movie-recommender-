@@ -28,12 +28,15 @@ type UserLogin struct {
 	Password string `json:"password"  validate:"required,min=6"`
 }
 
-// this model is a DTO-data transfer object, sned data b/w layers such as frontend and backend
+// this model is a DTO-data transfer object, send data b/w layers such as frontend and backend
 type UserResponse struct {
-	UserId          string  `json:"user_id"`
-	FirstName       string  `json:"first_name"`
-	LastName        string  `json:"last_name"`
-	Email           string  `json:"email"`
-	Role            string  `json:"role"`
+	UserID    string `json:"user_id"`
+	FirstName string `json:"first_name"`
+	LastName  string `json:"last_name"`
+	Email     string `json:"email"`
+	Role      string `json:"role"`
+	//http - only cookie
+	Token           string  `json:"token"`
+	RefreshToken    string  `json:"refresh_token"`
 	FavouriteGenres []Genre `json:"favourite_genres"`
 }
