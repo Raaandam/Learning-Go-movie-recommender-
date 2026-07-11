@@ -45,6 +45,7 @@ func RegisterUser() gin.HandlerFunc {
 
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Unable to hash password"})
+			return
 		}
 
 		ctx, cancel := context.WithTimeout(context.Background(), 100*time.Second)
@@ -82,11 +83,12 @@ func LoginUser() gin.HandlerFunc {
 		var userLogin models.UserLogin
 
 		if err := c.ShouldBindJSON(&userLogin); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid Input data"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid Input data", "details": err.Error()})
 			return
 		}
 
 		var ctx, cancel = context.WithTimeout(context.Background(), 100*time.Second)
+		defer cancel()
 
 		var foundUser models.User
 

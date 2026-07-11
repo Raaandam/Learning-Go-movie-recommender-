@@ -3,7 +3,7 @@ package main
 import (
 	"fmt"
 
-	controller "github.com/Raaandam/Application-Tracker/Server/ApplicationTrackerServer/controllers"
+	"github.com/Raaandam/Application-Tracker/Server/ApplicationTrackerServer/routes"
 	"github.com/gin-gonic/gin"
 )
 
@@ -17,11 +17,8 @@ func main() {
 		c.String(200, "Hello, MagicStreamMovies")
 	})
 
-	router.GET("/movies", controller.GetMovies())
-	//: can be used for url
-	router.GET("/movie/:imdb_id", controller.GetMovie())
-	router.POST("/addmovie", controller.AddMovie())
-	router.POST("/register", controller.RegisterUser())
+	routes.SetupUnProtectedRoots(router)
+	routes.SetupProtectedRoots(router)
 
 	//postman is required for this to work
 
