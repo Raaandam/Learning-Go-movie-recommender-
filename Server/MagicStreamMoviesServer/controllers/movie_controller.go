@@ -2,19 +2,27 @@ package controllers
 
 import (
 	"context"
+	"errors"
+	"log"
 	"net/http"
+	"os"
+	"strings"
 	"time"
 
 	"github.com/Raaandam/Application-Tracker/Server/ApplicationTrackerServer/database"
 	"github.com/Raaandam/Application-Tracker/Server/ApplicationTrackerServer/models"
-	"go.mongodb.org/mongo-driver/v2/bson"
-	"go.mongodb.org/mongo-driver/v2/mongo"
-
 	"github.com/gin-gonic/gin"
 	"github.com/go-playground/validator/v10"
+	"github.com/joho/godotenv"
+	"github.com/tmc/langchaingo/llms"
+
+	"github.com/tmc/langchaingo/llms/googleai"
+	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo"
 )
 
 var movieCollection *mongo.Collection = database.OpenCollection("movie")
+var rankingCollection *mongo.Collection = database.OpenCollection("rankings")
 
 // create a validator object
 var validate = validator.New()
@@ -107,4 +115,113 @@ func AddMovie() gin.HandlerFunc {
 
 		c.JSON(http.StatusCreated, result)
 	}
+}
+
+func AdminReviewUpdate() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		//PARAM reads from the URL, i think
+		movieID := c.Param("imdb_id")
+
+		if movieID == "" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Movie is required"})
+			return
+		}
+
+		var req struct {
+			AdminReview string `json:"admin_review"`
+		}
+
+		var resp struct {
+			RankingName string `json:"ranking_name"`
+			AdminReview string `json:"admin_review"`
+		}
+
+		if err := c.ShouldBind(&req); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request body"})
+			return
+		}
+
+	}
+}
+
+func GetReviewRanking(admin_review string) (string, int, error) {
+	rankings, err := GetRankings()
+
+	if err != nil {
+		return "", 0, err
+	}
+
+	sentimentDelimited := ""
+
+	for _, ranking := range rankings {
+		if ranking.RankingValue != 999 {
+			sentimentDelimited = sentimentDelimited + ranking.RankingName + ","
+		}
+	}
+
+	sentimentDelimited = strings.Trim(sentimentDelimited, ",")
+
+	//we load .env when running locally, on cloud we use the facilities to setup the environment
+	err = godotenv.Load(".env")
+
+	if err != nil {
+		log.Println("Warning: .env file not found")
+	}
+
+	GeminiApiKey := os.Getenv("GEMINI_API_KEY")
+
+	if GeminiApiKey == "" {
+		return "", 0, errors.New("could not read the key")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Second)
+	defer cancel()
+
+	//no context required for openai
+	llm, err := googleai.New(ctx, googleai.WithAPIKey(GeminiApiKey))
+
+	if err != nil {
+		return "", 0, err
+	}
+
+	basePromptTemplate := os.Getenv("BASE_PROMPT")
+
+	//Replace(s string, old string, new string, n int) string
+	base_prompt := strings.Replace(basePromptTemplate, "{rankings}", sentimentDelimited, 1)
+
+	response, err := llms.GenerateFromSinglePrompt(ctx, llm, base_prompt+admin_review)
+
+	if err != nil {
+		return "", 0, err
+	}
+
+	rankVal := 0
+
+	for _, ranking := range rankings {
+		if ranking.RankingName == response {
+			rankVal = ranking.RankingValue
+			break
+		}
+	}
+
+	return response, rankVal, nil
+}
+
+// return an array
+func GetRankings() ([]models.Ranking, error) {
+	var rankings []models.Ranking
+
+	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Second)
+	defer cancel()
+
+	cursor, err := rankingCollection.Find(ctx, bson.M{})
+	if err != nil {
+		return nil, err
+	}
+
+	defer cursor.Close(ctx)
+
+	if err := cursor.All(ctx, &rankings); err != nil {
+		return nil, err
+	}
+	return rankings, nil
 }
